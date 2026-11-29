@@ -3,6 +3,8 @@
  * Gère le dimensionnement des tirants, choix des barres commerciales, vérifications
  * d'espacement libre dans le coffrage, longueurs d'ancrage lbd et armatures de suspension.
  */
+import { contrainteAdherence, ec2Recommande, eta1, eta2, longueurDeReference, longueurMinimale, tractionPourAdherence } from 'dispositions-constructives';
+
 
 export interface CommercialBarOption {
   numBars: number;
@@ -76,28 +78,18 @@ export function calculateAnchorageLengths(
   isGoodBond: boolean = true
 ) {
   const fyd = fyk / gammaS; // ex: 434.78 MPa
-  // §8.4.2(2) : f_ctd = alpha_ct f_ctk,0.05 / gamma_c, avec f_ctk,0.05 = 0,7 f_ctm
-  // (tableau 3.1). Prendre f_ctm au lieu du fractile 5 % surestimait f_bd de
-  // 43 % et raccourcissait d'autant les longueurs d'ancrage. La resistance est
-  // en outre limitee a celle du C60/75, faute de preuve d'une adherence accrue.
-  const fckAdh = Math.min(fck, 60);
-  const fctm = fckAdh <= 50
-    ? 0.30 * Math.pow(fckAdh, 2 / 3)
-    : 2.12 * Math.log(1 + (fckAdh + 8) / 10);
-  const fctk005 = 0.7 * fctm;
-  const fctd = (1.0 * fctk005) / gammaC;
+  // §8.4 par le moteur d'ancrage commun (dispositions-constructives, fiche V0) : f_ctd avec
+  // f_ctk,0.05 = 0,7 f_ctm plafonne au C60/75 (§8.4.2(2)), alpha_ct = 1, f_bd (8.2), l_b,rqd (8.3)
+  // et l_b,min (8.6).
+  const profil = { ...ec2Recommande(), gamma_C: { valeur: gammaC, source: 'MBT, gamma_C du materiau' } };
+  const { fctd } = tractionPourAdherence(fck, profil);
+  const fbd = contrainteAdherence(eta1(isGoodBond ? 'bonnes' : 'mauvaises'), eta2(diameterMm), fctd); // MPa
+  const lbRqd = longueurDeReference(diameterMm, fyd, fbd); // mm
+  const lbMin = longueurMinimale(lbRqd, diameterMm, 'traction').valeur;
 
-  const eta1 = isGoodBond ? 1.0 : 0.7;
-  const eta2 = diameterMm <= 32 ? 1.0 : (132 - diameterMm) / 100;
-  const fbd = 2.25 * eta1 * eta2 * fctd; // MPa
-
-  // lb,rqd = (Phi / 4) * (fyd / fbd)
-  const lbRqd = (diameterMm / 4) * (fyd / fbd); // mm
-
-  // Ancrage droit : alpha1 = 1.0
-  const lbdStraight = Math.max(lbRqd * 1.0, 10 * diameterMm, 100);
-  // Ancrage courbe / crosse : alpha1 = 0.7
-  const lbdHook = Math.max(lbRqd * 0.7, 10 * diameterMm, 100);
+  // Ancrage droit : alpha1 = 1.0 ; ancrage courbe / crosse : alpha1 = 0.7
+  const lbdStraight = Math.max(lbRqd * 1.0, lbMin);
+  const lbdHook = Math.max(lbRqd * 0.7, lbMin);
 
   return {
     fbd,

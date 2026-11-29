@@ -6,6 +6,7 @@ import type {
   NodeType
 } from './stm';
 import { calculateAnchorageLengths } from './rebarCalculator';
+import { nuPrime as nuPrimeDe } from 'beton-ec2';
 
 export interface EurocodeMemberCheckResult {
   stress: number; // MPa
@@ -58,7 +59,7 @@ export function checkEurocodeMember(
   concreteThicknessM: number
 ): EurocodeMemberCheckResult {
   const fcd = (concreteMat.alphaCc * concreteMat.fck) / concreteMat.gammaC; // MPa
-  const nuPrime = 1.0 - concreteMat.fck / 250.0; // EC2 Eq. (6.57N)
+  const nuPrime = nuPrimeDe(concreteMat.fck); // EC2 Eq. (6.57N), moteur beton commun
   const fyd = steelMat.fyk / steelMat.gammaS; // MPa (ex: 500/1.15 = 434.8 MPa)
 
   const bw = member.thickness || concreteThicknessM; // m
@@ -172,7 +173,7 @@ export function checkEurocodeNode(
   nearestCircularSupportSpacingM?: number
 ): EurocodeNodeCheckResult {
   const fcd = (concreteMat.alphaCc * concreteMat.fck) / concreteMat.gammaC; // MPa
-  const nuPrime = 1.0 - concreteMat.fck / 250.0;
+  const nuPrime = nuPrimeDe(concreteMat.fck);
 
   // EN 1992-1-1 6.5.4: Nodal zones stress limits
   // CCC: k1 = 1.0 => sigma_Rd,max = 1.0 * nu' * fcd
