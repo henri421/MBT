@@ -56,6 +56,7 @@ import {
   verdictsDuCalcul,
   verdictsHtml,
 } from './vue';
+import { classeurDuCalcul, fichierExcel, TYPE_XLSX } from './excel';
 import { noteDuCalcul } from './note';
 import { STYLES_TRACE, nomDeFichier, resultatsCsv, svgDuDessin } from './export';
 import { phrase, textes } from './textes';
@@ -334,6 +335,9 @@ function executerAction(action: string): void {
     case 'exporter-dxf':
       exporterDxf();
       break;
+    case 'exporter-excel':
+      exporterExcel();
+      break;
     case 'exporter-csv':
       exporterCsv();
       break;
@@ -394,6 +398,19 @@ function exporterDxf(): void {
     scaleToMm: true,
   });
   telecharger(`${nomBase()}.dxf`, dxf, 'application/dxf');
+}
+
+function exporterExcel(): void {
+  const { m, r } = etatDessin();
+  enregistrerCartouche();
+  const classeur = classeurDuCalcul(m, r, {
+    titre: document.querySelector('header h1')?.textContent ?? 'MBT',
+    projet: projetEl.value,
+    element: elementEl.value,
+    date: new Date().toISOString().slice(0, 10),
+  });
+  const f = fichierExcel(classeur);
+  telecharger(f.nom, f.octets, TYPE_XLSX);
 }
 
 function exporterCsv(): void {

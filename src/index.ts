@@ -34,3 +34,4 @@ export {
 export { isPointInPolygon, optimizeSchlaichEnergy } from './schlaichOptimizer';
 export { generateStmSvg, type ExportSvgOptions } from './svgExporter';
 export { PRESETS } from './templates';
+export { classeurMbt, type ModeleClasseur } from './formules';
