@@ -313,7 +313,17 @@ export function solveTruss(
   }
 
   // Solve with Gaussian Elimination with partial pivoting
-  const U_red = solveLinearSystem(K_red, F_red);
+  let U_red = solveLinearSystem(K_red, F_red);
+  let mecanismesNonCharges = 0;
+
+  if (!U_red) {
+    // Mecanisme eventuel : si les charges ne travaillent pas dans ses modes, le systeme reste compatible
+    const avecMecanisme = solveAvecMecanisme(K_red, F_red);
+    if (avecMecanisme) {
+      U_red = avecMecanisme.U;
+      mecanismesNonCharges = avecMecanisme.nbLibres;
+    }
+  }
 
   if (!U_red) {
     // Diagnostic approfondi de la singularité / instabilité
@@ -384,7 +394,7 @@ export function solveTruss(
 
     return {
       success: false,
-      message: summaryMsg,
+      message: `Mécanisme chargé : les charges ne sont pas équilibrées par les barres du treillis. ${summaryMsg} Le mécanisme cinématique est sollicité par les charges.`,
       unstableDetails: {
         cause,
         problematicNodeIds: zeroDofNodes.map(z => z.nodeId),
@@ -621,7 +631,8 @@ export function solveTruss(
     totalRz,
     totalFx,
     totalFy,
-    totalFz
+    totalFz,
+    mecanismesNonCharges
   };
 }
 
@@ -713,4 +724,88 @@ function solveLinearSystem(A: number[][], b: number[]): number[] | null {
   }
 
   return res;
+}
+
+/**
+ * Elimination de Gauss avec pivot partiel pour un systeme singulier.
+ *
+ * Une colonne sans pivot (inferieur au seuil relatif) est une inconnue libre :
+ * elle est fixee a 0 et l'elimination continue. A la fin, la compatibilite est
+ * verifiee : ||K.U - F|| <= 1e-9 * max(||F||, 1). Rend { U, nbLibres }, ou null
+ * si le systeme est incompatible (charges travaillant dans un mecanisme).
+ */
+function solveAvecMecanisme(A: number[][], b: number[]): { U: number[]; nbLibres: number } | null {
+  const n = b.length;
+  const M = A.map(row => [...row]);
+  const x = [...b];
+
+  let echelle = 0;
+  for (let i = 0; i < n; i++) echelle = Math.max(echelle, Math.abs(A[i][i]));
+  const seuilPivot = Math.max(1e-10, PIVOT_RELATIF * echelle);
+
+  const colonnePivot: number[] = []; // colonnePivot[r] : colonne du pivot de la ligne r
+  const libre = new Array<boolean>(n).fill(false);
+  let r = 0;
+
+  for (let c = 0; c < n; c++) {
+    let maxRow = r;
+    let maxVal = 0;
+    for (let i = r; i < n; i++) {
+      if (Math.abs(M[i][c]) > maxVal) {
+        maxVal = Math.abs(M[i][c]);
+        maxRow = i;
+      }
+    }
+
+    if (maxVal < seuilPivot) {
+      libre[c] = true; // inconnue libre : fixee a 0, la ligne r reste pour la colonne suivante
+      continue;
+    }
+
+    if (maxRow !== r) {
+      const tmpRow = M[r];
+      M[r] = M[maxRow];
+      M[maxRow] = tmpRow;
+      const tmpB = x[r];
+      x[r] = x[maxRow];
+      x[maxRow] = tmpB;
+    }
+
+    for (let i = r + 1; i < n; i++) {
+      const alpha = M[i][c] / M[r][c];
+      x[i] -= alpha * x[r];
+      for (let j = c; j < n; j++) {
+        M[i][j] -= alpha * M[r][j];
+      }
+    }
+
+    colonnePivot.push(c);
+    r++;
+  }
+
+  // Remontee : les inconnues libres restent a 0
+  const U = new Array<number>(n).fill(0);
+  for (let k = colonnePivot.length - 1; k >= 0; k--) {
+    const c = colonnePivot[k];
+    let sum = 0;
+    for (let j = c + 1; j < n; j++) {
+      sum += M[k][j] * U[j];
+    }
+    U[c] = (x[k] - sum) / M[k][c];
+  }
+
+  // Controle de compatibilite a posteriori
+  let residu2 = 0;
+  let normeF2 = 0;
+  for (let i = 0; i < n; i++) {
+    let ku = 0;
+    for (let j = 0; j < n; j++) ku += A[i][j] * U[j];
+    residu2 += (ku - b[i]) * (ku - b[i]);
+    normeF2 += b[i] * b[i];
+  }
+  if (!U.every(Number.isFinite) || Math.sqrt(residu2) > 1e-9 * Math.max(Math.sqrt(normeF2), 1)) {
+    return null;
+  }
+
+  return { U, nbLibres: libre.filter(Boolean).length };
 }

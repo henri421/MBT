@@ -130,6 +130,8 @@ export interface SolverResult {
   totalFx?: number;
   totalFy?: number;
   totalFz?: number;
+  /** Nombre de modes de mecanisme non charges (inconnues libres fixees a 0). Absent ou 0 si le systeme est regulier. */
+  mecanismesNonCharges?: number;
   unstableDetails?: {
     cause: 'zero_dof_stiffness' | 'underconstrained_truss' | 'general_mechanism';
     problematicNodeIds: string[];

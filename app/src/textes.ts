@@ -320,6 +320,11 @@ export const phrase = traducteur(EXACTES, [
     /^Treillis sous-contraint : (\d+) barres pour (\d+) nœuds\. Il manque (\d+) barre\(s\) de triangulation\.$/,
     'Under-constrained truss: $1 bars for $2 nodes. $3 triangulation bar(s) missing.',
   ],
+  [
+    /^Mécanisme chargé : les charges ne sont pas équilibrées par les barres du treillis\. (.+) Le mécanisme cinématique est sollicité par les charges\.$/,
+    (_t, diagnostic: string) =>
+      `Loaded mechanism: the loads are not balanced by the truss bars. ${phrase(diagnostic)} The kinematic mechanism is loaded by the loads.`,
+  ],
   [/^(\d+) HA (\d+)( \(.+\))?$/, '$1 H$2$3'],
   [/^L_appuis = (.+)$/, 'Span = $1'],
   // Classeur Excel : libelles qui portent un identifiant de nœud ou de barre.
