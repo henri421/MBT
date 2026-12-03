@@ -60,6 +60,7 @@ import { classeurDuCalcul, fichierExcel, TYPE_XLSX } from './excel';
 import { noteDuCalcul } from './note';
 import { STYLES_TRACE, nomDeFichier, resultatsCsv, svgDuDessin } from './export';
 import { phrase, textes } from './textes';
+import { brancherColonnes, langueCourante } from 'aedificium-ui';
 
 definirLangue(langueDuDocument(document));
 
@@ -640,6 +641,25 @@ function remplirSelecteur(): void {
   selectModele.innerHTML = PRESETS.map(
     (p, i) => `<option value="${i}">${echapper(phrase(p.title))}</option>`,
   ).join('');
+}
+
+/**
+ * Colonnes redimensionnables (aedificium-ui) : la saisie, le dessin et les verdicts se partagent la largeur au
+ * gre de l'utilisateur, largeurs gardees dans ce navigateur, double-clic pour revenir
+ * aux largeurs par defaut. Seulement au-dessus de 75rem ; en dessous, la feuille de
+ * style empile les colonnes et rien n'est applique.
+ */
+const grille = document.querySelector('main');
+if (grille instanceof HTMLElement) {
+  brancherColonnes(grille, {
+    cle: 'MBT',
+    minimums: [320, 320, 256],
+    actifSi: '(min-width: 75.01rem)',
+    libelle:
+      langueCourante() === 'en'
+        ? 'Drag to resize the columns; double-click: default widths'
+        : 'Tirer pour redimensionner les colonnes ; double-clic : largeurs par défaut',
+  });
 }
 
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
