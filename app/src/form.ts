@@ -7,6 +7,7 @@
 import { echapper, lireNombre, nombreAffiche, type Selection } from 'aedificium-ui';
 import type { ModeleMbt } from './modele';
 import { textes } from './textes';
+import { attributAide } from './aides';
 
 export type Cible = { type: 'modele' } | { type: 'noeud'; id: string } | { type: 'barre'; id: string };
 
@@ -238,8 +239,8 @@ function champChoixHtml(
   return `<select ${attributs(cible, champ)}>${contenu}</select>`;
 }
 
-function ligne(texte: string, controle: string): string {
-  return `<label class="ligne"><span>${echapper(texte)}</span>${controle}</label>`;
+function ligne(texte: string, controle: string, cle: string): string {
+  return `<label class="ligne"><span${attributAide(cle)}>${echapper(texte)}</span>${controle}</label>`;
 }
 
 function classeChoisi(selection: Selection, type: 'noeud' | 'barre', id: string): string {
@@ -303,14 +304,16 @@ export function elementChoisiHtml(m: ModeleMbt, s: Selection): string {
     const cible = `noeud:${n.id}`;
     const t = textes().saisie;
     const champs = [
-      ligne(t.plaque, champNombreHtml(cible, 'plaque', n.bearingWidth)),
+      ligne(t.plaque, champNombreHtml(cible, 'plaque', n.bearingWidth), 'plaque'),
       ligne(
         t.typeNoeud,
         champChoixHtml(cible, 'typeNoeud', LIBELLES_TYPE_NOEUD, n.nodeType ?? 'AUTO'),
+        'typeNoeud',
       ),
       ligne(
         t.fixe,
         champChoixHtml(cible, 'fixe', libellesOuiNon(), n.isFixedInOpt ? 'oui' : 'non'),
+        'fixe',
       ),
     ].join('');
     return `<fieldset><legend>${echapper(t.elementChoisi(n.id))}</legend>${champs}</fieldset>`;
@@ -323,22 +326,23 @@ export function elementChoisiHtml(m: ModeleMbt, s: Selection): string {
     ligne(
       t.traction,
       champChoixHtml(cible, 'traction', libellesOuiNon(), b.hasTransverseTension ? 'oui' : 'non'),
+      'traction',
     ),
-    ligne(t.largeur, champNombreHtml(cible, 'largeur', b.effectiveWidth)),
-    ligne(t.epaisseur, champNombreHtml(cible, 'epaisseur', b.thickness)),
-    ligne(t.diametre, champNombreHtml(cible, 'diametre', b.barDiameter)),
+    ligne(t.largeur, champNombreHtml(cible, 'largeur', b.effectiveWidth), 'largeur'),
+    ligne(t.epaisseur, champNombreHtml(cible, 'epaisseur', b.thickness), 'barre-epaisseur'),
+    ligne(t.diametre, champNombreHtml(cible, 'diametre', b.barDiameter), 'diametre'),
   ].join('');
   return `<fieldset><legend>${echapper(t.elementChoisi(b.id))}</legend>${champs}</fieldset>`;
 }
 
 export function champsModeleHtml(m: ModeleMbt): string {
   const champs = [
-    ligne(textes().saisie.epaisseur, champNombreHtml('modele', 'epaisseur', m.beton.thickness)),
-    ligne('fck (MPa)', champNombreHtml('modele', 'fck', m.materiauBeton.fck)),
-    ligne('γc', champNombreHtml('modele', 'gammaC', m.materiauBeton.gammaC)),
-    ligne('αcc', champNombreHtml('modele', 'alphaCc', m.materiauBeton.alphaCc)),
-    ligne('fyk (MPa)', champNombreHtml('modele', 'fyk', m.acier.fyk)),
-    ligne('γs', champNombreHtml('modele', 'gammaS', m.acier.gammaS)),
+    ligne(textes().saisie.epaisseur, champNombreHtml('modele', 'epaisseur', m.beton.thickness), 'epaisseur'),
+    ligne('fck (MPa)', champNombreHtml('modele', 'fck', m.materiauBeton.fck), 'fck'),
+    ligne('γc', champNombreHtml('modele', 'gammaC', m.materiauBeton.gammaC), 'gammaC'),
+    ligne('αcc', champNombreHtml('modele', 'alphaCc', m.materiauBeton.alphaCc), 'alphaCc'),
+    ligne('fyk (MPa)', champNombreHtml('modele', 'fyk', m.acier.fyk), 'fyk'),
+    ligne('γs', champNombreHtml('modele', 'gammaS', m.acier.gammaS), 'gammaS'),
   ].join('');
   return `<div class="champs-modele">${champs}</div>`;
 }

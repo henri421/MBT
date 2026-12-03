@@ -60,7 +60,8 @@ import { classeurDuCalcul, fichierExcel, TYPE_XLSX } from './excel';
 import { noteDuCalcul } from './note';
 import { STYLES_TRACE, nomDeFichier, resultatsCsv, svgDuDessin } from './export';
 import { phrase, textes } from './textes';
-import { brancherColonnes, langueCourante } from 'aedificium-ui';
+import { brancherAides, brancherColonnes, langueCourante } from 'aedificium-ui';
+import { aide } from './aides';
 
 definirLangue(langueDuDocument(document));
 
@@ -610,6 +611,10 @@ outilsEl.querySelectorAll<HTMLInputElement>('[data-option]').forEach((el) => {
   else if (option === 'angles' || option === 'cotes' || option === 'largeurs') options[option] = el.checked;
 });
 installerVoletOptimisation();
+
+// Infobulles d'aide des champs (aedificium-ui) : survol du libelle, focus au clavier, toucher.
+// Delegation sur la racine : les listes regenerees gardent leur aide.
+brancherAides(document.querySelector<HTMLElement>('main') ?? document.body, aide);
 
 /** Modele en JSON de feuille : sans date d'export, pour ne pas changer a chaque trace. */
 const modeleEnFeuille = (): Json => JSON.parse(modeleEnJson(hist.present, '')) as Json;

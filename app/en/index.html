@@ -31,7 +31,7 @@
       <section id="saisie" aria-label="input">
         <fieldset>
           <legend>Model</legend>
-          <label class="ligne"><span>Starting point</span>
+          <label class="ligne"><span data-aide="modele">Starting point</span>
             <select data-role="modele"></select>
           </label>
           <div data-role="champs-modele"></div>
@@ -66,10 +66,10 @@
           <button type="button" data-action="annuler" title="Ctrl+Z">Undo</button>
           <button type="button" data-action="retablir" title="Ctrl+Y">Redo</button>
           <span class="sep"></span>
-          <label><input type="checkbox" data-option="grille" checked /> 5 cm grid</label>
-          <label><input type="checkbox" data-option="angles" checked /> angles θ</label>
-          <label><input type="checkbox" data-option="cotes" /> dimensions</label>
-          <label><input type="checkbox" data-option="largeurs" /> widths w</label>
+          <label><input type="checkbox" data-option="grille" checked /> <span data-aide="grille">5 cm grid</span></label>
+          <label><input type="checkbox" data-option="angles" checked /> <span data-aide="angles">angles θ</span></label>
+          <label><input type="checkbox" data-option="cotes" /> <span data-aide="cotes">dimensions</span></label>
+          <label><input type="checkbox" data-option="largeurs" /> <span data-aide="largeurs">widths w</span></label>
           <span class="sep"></span>
           <button type="button" data-action="vue-2d" class="actif">2D</button>
           <button type="button" data-action="vue-3d">3D</button>
