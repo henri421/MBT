@@ -112,6 +112,11 @@ export interface SolverNodeResult {
   actualBearingArea: number; // cm²
   localBearingLimit?: number; // MPa, EC2 §6.7, pieux circulaires uniquement
   localBearingUtilization?: number;
+  /** Effort (kN) et aire (cm2) de la face determinante du noeud (EC2 6.5.4). */
+  effortFace?: number;
+  aireFace?: number;
+  /** Bielle dont la face gouverne, absente si c'est la plaque. */
+  bielleFace?: string;
   status: 'OK' | 'WARNING' | 'EXCEEDED';
 }
 

@@ -616,6 +616,9 @@ export function solveTruss(
       actualBearingArea: nodeCheck.actualBearingArea,
       localBearingLimit: nodeCheck.localBearingLimit,
       localBearingUtilization: nodeCheck.localBearingUtilization,
+      effortFace: nodeCheck.effortFace,
+      aireFace: nodeCheck.aireFace,
+      bielleFace: nodeCheck.bielleFace,
       status: nodeCheck.status
     });
   });

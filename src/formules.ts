@@ -246,10 +246,12 @@ export function classeurMbt(m: ModeleClasseur, r: SolverResult, cartouche: Carto
     const sig = `sigma_N_${s}`;
     const lim = `sigma_Rd_N_${s}`;
     const k = facteurNoeud(res.nodeType);
-    const effortNoeud = (res.bearingStress * res.actualBearingArea) / 10;
+    // Face determinante (EC2 6.5.4) : la plaque, ou la face d'une bielle de largeur donnee.
+    const effortNoeud = res.effortFace ?? (res.bearingStress * res.actualBearingArea) / 10;
+    const aireNoeud = res.aireFace ?? res.actualBearingArea;
     const lignes: LigneCalculXlsx[] = [
       figee('Effort au nœud', 'F', F, effortNoeud, 'kN', C_NOEUDS),
-      figee('Aire d’appui', 'A', A, res.actualBearingArea, 'cm²', C_NOEUDS, 0),
+      figee(res.bielleFace ? `Aire de la face de la bielle ${res.bielleFace}` : 'Aire d’appui', 'A', A, aireNoeud, 'cm²', C_NOEUDS, 0),
       formule('Contrainte d’appui', 'σ', sig, `10*${F}/${A}`, res.bearingStress, 'MPa', C_NOEUDS),
       formule('Contrainte limite du nœud', 'σ_Rd,max', lim, k === 1 ? 'nu_p*f_cd' : `${k}*nu_p*f_cd`, res.designStressLimit, 'MPa', C_NOEUDS),
     ];

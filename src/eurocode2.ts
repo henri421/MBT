@@ -31,6 +31,11 @@ export interface EurocodeNodeCheckResult {
   actualBearingArea: number; // cm²
   localBearingLimit?: number; // MPa, EC2 §6.7 (aire partiellement chargée), pieux circulaires uniquement
   localBearingUtilization?: number;
+  /** Effort (kN) et aire (cm2) de la face determinante : sigma = 10 effortFace / aireFace. */
+  effortFace: number;
+  aireFace: number;
+  /** Bielle dont la face gouverne, absente si c'est la plaque. */
+  bielleFace?: string;
   status: 'OK' | 'WARNING' | 'EXCEEDED';
   notes: string;
 }
@@ -226,12 +231,16 @@ export function checkEurocodeNode(
   // Faces des bielles de largeur donnee : |F| / (w t)
   let contrainteFaceBielle = 0;
   let bielleDeterminante = '';
+  let effortFaceBielle = 0;
+  let aireFaceBielle = 0;
   incidentMemberForces.forEach(mf => {
     if (mf.force < 0 && mf.aireFaceM2 !== undefined && mf.aireFaceM2 > 0) {
       const s = Math.abs(mf.force) / (mf.aireFaceM2 * 1000);
       if (s > contrainteFaceBielle) {
         contrainteFaceBielle = s;
         bielleDeterminante = mf.memberId;
+        effortFaceBielle = Math.abs(mf.force);
+        aireFaceBielle = mf.aireFaceM2;
       }
     }
   });
@@ -275,6 +284,9 @@ export function checkEurocodeNode(
     actualBearingArea: actualAreaCm2,
     localBearingLimit,
     localBearingUtilization,
+    effortFace: faceBielleDeterminante ? effortFaceBielle : governingForce,
+    aireFace: faceBielleDeterminante ? aireFaceBielle * 10000 : actualAreaCm2,
+    bielleFace: faceBielleDeterminante ? bielleDeterminante : undefined,
     status,
     notes: `Nœud ${nodeType} [${shapeNote}]: k=${kFactor.toFixed(2)}, σ_Rd,max = ${designStressLimit.toFixed(2)} MPa, σ_b = ${bearingStressMpa.toFixed(2)} MPa`
       + (faceBielleDeterminante ? ` (face de la bielle ${bielleDeterminante})` : noeudCharge ? ' (face d’appui)' : '')

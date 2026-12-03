@@ -7,6 +7,7 @@ une page ici : données, valeurs de la source, valeurs de l'app, écart.
 | Cas | Source | Code de la source | Page |
 |---|---|---|---|
 | Poutre-cloison à deux charges | Darwin, Dolan, Nilson, *Design of Concrete Structures*, 15ᵉ éd., McGraw-Hill, 2016, ex. 17.1, p. 531-534 | ACI 318-14 | [darwin-17-1-poutre-cloison.md](darwin-17-1-poutre-cloison.md) |
+| Poutre-cloison sous charges réparties | même ouvrage, ex. 17.2, p. 534-537 | ACI 318-14 | [darwin-17-2-charges-reparties.md](darwin-17-2-charges-reparties.md) |
 | About entaillé | même ouvrage, ex. 17.3, p. 538-540 | ACI 318-14 | [darwin-17-3-about.md](darwin-17-3-about.md) |
 | Poutre-cloison EC2 | U. Obinna, *Design of Deep Beams*, Structville, 28 mars 2022 | EN 1992-1-1 | [structville-poutre-cloison.md](structville-poutre-cloison.md) |
 
@@ -34,7 +35,8 @@ plaque d'appui** (3,38 ksi sous le poteau, au lieu des 2,08 ksi publiés). L'EN 
 chacune portant son propre effort : la plaque reçoit la charge ou la réaction, la face d'une
 bielle reçoit l'effort de la bielle sur sa largeur. Le noyau (`checkEurocodeNode`) vérifie
 désormais la face d'appui avec la résultante charge + réaction, et la face de chaque bielle de
-largeur donnée avec |F| / (w t) ; la plus forte des deux est rendue. Un nœud intérieur sans
+largeur donnée avec |F| / (w t) ; la plus forte des deux est rendue, et le classeur Excel
+reprend l'effort et l'aire de cette face. Un nœud intérieur sans
 charge garde l'aire conventionnelle sous la bielle la plus comprimée. Tests :
 `tests/eurocode2.test.ts` (§6.5.4) et `tests/validation.test.ts`.
 

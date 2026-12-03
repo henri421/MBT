@@ -108,6 +108,14 @@ describe('checkEurocodeNode — §6.5.4', () => {
     const r = checkEurocodeNode(noeud, 'CCT', 0, 50, 0, [{ memberId: 'b', force: -70.71, dir: [1, 0, 0], aireFaceM2: 0.045 }], C30, 0.3);
     expect(r.bearingStress).toBeCloseTo(70.71 / 45, 9);
     expect(r.notes).toContain('face de la bielle b');
+    // Le classeur Excel reprend l'effort et l'aire de cette face : sigma = 10 F / A.
+    expect(r.bielleFace).toBe('b');
+    expect(r.effortFace).toBeCloseTo(70.71, 12);
+    expect(r.aireFace).toBeCloseTo(450, 9);
+    const plaque = checkEurocodeNode(noeud, 'CCT', 0, 50, 0, [{ memberId: 'b', force: -70.71, dir: [1, 0, 0] }], C30, 0.3);
+    expect(plaque.bielleFace).toBeUndefined();
+    expect(plaque.effortFace).toBeCloseTo(50, 12);
+    expect(plaque.aireFace).toBeCloseTo(600, 9);
     // Un tirant n a pas de face comprimee.
     const t = checkEurocodeNode(noeud, 'CCT', 0, 50, 0, [{ memberId: 't', force: 300, dir: [1, 0, 0], aireFaceM2: 0.045 }], C30, 0.3);
     expect(t.bearingStress).toBeCloseTo(50 / 60, 9);

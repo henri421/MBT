@@ -103,6 +103,50 @@ describe('Darwin, Dolan, Nilson, Design of Concrete Structures, 15e ed., ex. 17.
   });
 });
 
+describe('Darwin, Dolan, Nilson, Design of Concrete Structures, 15e ed., ex. 17.2 : charges reparties', () => {
+  const p = cas('ecole_darwin_17_2');
+  const r = resoudre(p);
+  const ecart = (app: number, publie: number) => Math.abs(app - publie) / publie;
+
+  it('donnees de la source : neuf charges de 34,7 kips et deux de 1200 kips (p. 534-536)', () => {
+    expect(r.success, r.message).toBe(true);
+    const charges = p.nodes.filter((n) => (n.fy ?? 0) < 0).map((n) => kips(-n.fy!));
+    expect(charges.filter((f) => Math.abs(f - 34.7) < 1e-9)).toHaveLength(9);
+    expect(charges.filter((f) => Math.abs(f - 1200) < 1e-9)).toHaveLength(2);
+    // Reaction : 1200 + 312 / 2 = 1356 kips (p. 536, arrondie ensuite a 1360 dans le texte)
+    proche(kips(noeud(r, 'N_g').ry), 1356, 0.5);
+    for (const n of r.nodeResults.values()) expect(n.equilibriumResidual, n.nodeId).toBeLessThan(1e-6);
+  });
+
+  it('tableau 17.3 (p. 537) : dg 1949 kips ; eh 47,8 et fi 24,0 kips ; suspentes 34,7 et 17,4 kips', () => {
+    proche(kips(-barre(r, 'S_dg').force), 1949, 0.5);
+    expect(ecart(kips(-barre(r, 'S_eh').force), 47.8)).toBeLessThan(0.005);
+    // fi : la source arrondit sa demi-charge 17,35 a 17,4 kips, d'ou 0,3 %.
+    expect(ecart(kips(-barre(r, 'S_fi').force), 24.0)).toBeLessThan(0.005);
+    proche(kips(barre(r, 'T_bh').force), 34.7, 0.05);
+    proche(kips(barre(r, 'T_ci').force), 17.4, 0.05);
+  });
+
+  it('eventail ag, bg, cg : a 5 % du tableau 17.3 (36,1 ; 79,9 ; 68,6 kips), ecart venant de la source', () => {
+    // Justification : la source prend 10,5 ft de haut pour l'eventail et 9,5 ft pour la membrure ;
+    // ces deux niveaux ne s'equilibrent pas (membrure cd inclinee). Le modele garde 9,5 ft partout.
+    expect(ecart(kips(-barre(r, 'S_ag').force), 36.1)).toBeLessThan(0.05);
+    expect(ecart(kips(-barre(r, 'S_bg').force), 79.9)).toBeLessThan(0.05);
+    expect(ecart(kips(-barre(r, 'S_cg').force), 68.6)).toBeLessThan(0.05);
+  });
+
+  it('tirant : 1680 kips et A_ts = 37,3 in2 a mi-portee (p. 536-537), a 1 %', () => {
+    // Somme des composantes horizontales du tableau 17.3 ; l'eventail de la source etant plus
+    // couche, son tirant est de 0,6 % plus faible.
+    expect(ecart(kips(barre(r, 'T_ii').force), 1680)).toBeLessThan(0.01);
+    expect(ecart(pouces2(barre(r, 'T_ii').requiredAs!), 37.3)).toBeLessThan(0.01);
+  });
+
+  it('pression sur l appui g : 2,36 ksi (p. 536)', () => {
+    proche(ksi(noeud(r, 'N_g').bearingStress), 2.36, 0.005);
+  });
+});
+
 describe('Darwin, Dolan, Nilson, Design of Concrete Structures, 15e ed., ex. 17.3 : about entaille', () => {
   const p = cas('ecole_darwin_17_3');
   const r = resoudre(p);

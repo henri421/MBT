@@ -55,6 +55,92 @@ export const Z_DARWIN_17_1 = pi(12) * Math.tan((38 * Math.PI) / 180);
  */
 export const XE_DARWIN_17_3 = 16 + 4.8 * (2 / 3 + 13 / 67);
 
+/**
+ * Ex. 17.2 : poutre de l'ex. 17.1 avec, en plus, une charge repartie representee par neuf
+ * charges de 34,7 kips a 3 ft d'entraxe (3, 6, 9, 15, 18, 21, 27, 30 et 33 ft), figure 17.15b
+ * et tableau 17.3. Les charges a 3, 6 et 9 ft descendent en eventail vers l'appui g ; celles
+ * de 15 et 18 ft passent par les bielles eh et fi, puis remontent par les suspentes bh et ci.
+ * La source donne a l'eventail une hauteur de 10,5 ft et a la bielle dg 9,5 ft ; ces deux
+ * niveaux ne forment pas un treillis en equilibre (la membrure cd serait inclinee) : le modele
+ * garde 9,5 ft pour toute la membrure haute (docs/validation/darwin-17-2-charges-reparties.md).
+ */
+export const Z_DARWIN_17_2 = pi(9.5);
+
+function poutreCloisonDarwin172(): ModelPreset {
+  const xd = 9.5 / Math.tan((38 * Math.PI) / 180); // ft, bielle dg a 38,0 degres (p. 536)
+  const moitie: { id: string; x: number; y: number; charge?: number; plaque?: number }[] = [
+    { id: 'g', x: 0, y: 0, plaque: 24 },
+    { id: 'a', x: 3, y: 9.5, charge: 34.7, plaque: 36 },
+    { id: 'b', x: 6, y: 9.5, charge: 34.7, plaque: 36 },
+    { id: 'c', x: 9, y: 9.5, charge: 34.7, plaque: 36 },
+    { id: 'd', x: xd, y: 9.5, charge: 1200, plaque: 24 },
+    { id: 'e', x: 15, y: 9.5, charge: 34.7, plaque: 36 },
+    { id: 'h', x: 6, y: 0 },
+    { id: 'i', x: 9, y: 0 },
+  ];
+  const nodes: ModelPreset['nodes'] = [];
+  for (const n of moitie) {
+    for (const cote of ['', "'"]) {
+      nodes.push({
+        id: `N_${n.id}${cote}`,
+        x: cote ? pi(36 - n.x) : pi(n.x),
+        y: pi(n.y),
+        fy: n.charge ? -kip(n.charge) : undefined,
+        bearingWidth: n.plaque ? po(n.plaque) : undefined,
+        isFixedInOpt: n.charge !== undefined || n.id === 'g',
+      });
+    }
+  }
+  nodes.push({ id: 'N_f', x: pi(18), y: pi(9.5), fy: -kip(34.7), bearingWidth: po(36), isFixedInOpt: true });
+  const g = nodes.find((n) => n.id === 'N_g')!;
+  Object.assign(g, { isSupport: true, supportType: 'pin' });
+  Object.assign(nodes.find((n) => n.id === "N_g'")!, { isSupport: true, supportType: 'roller_x' });
+
+  const tirant = { barDiameter: 36, barCount: 24, layers: 5, totalAreaCm2: 24 * 1.56 * CM2_PAR_POUCE2 };
+  const barres: [string, string, 'strut' | 'tie'][] = [
+    ['a', 'g', 'strut'], ['b', 'g', 'strut'], ['c', 'g', 'strut'], ['d', 'g', 'strut'],
+    ['a', 'b', 'strut'], ['b', 'c', 'strut'], ['c', 'd', 'strut'], ['d', 'e', 'strut'], ['e', 'f', 'strut'],
+    ['e', 'h', 'strut'], ['f', 'i', 'strut'], ['b', 'h', 'tie'], ['c', 'i', 'tie'], ['g', 'h', 'tie'], ['h', 'i', 'tie'],
+  ];
+  const members: ModelPreset['members'] = [];
+  for (const [p, q, type] of barres) {
+    for (const cote of ['', "'"]) {
+      const de = p === 'f' ? 'N_f' : `N_${p}${cote}`;
+      const a = q === 'f' ? 'N_f' : `N_${q}${cote}`;
+      const m: ModelPreset['members'][number] = { id: `${type === 'strut' ? 'S' : 'T'}_${p}${q}${cote}`, fromNodeId: de, toNodeId: a, type };
+      if (`${p}${q}` === 'dg') Object.assign(m, { hasTransverseTension: true, effectiveWidth: po(34.4) });
+      if (type === 'tie' && (q === 'h' || q === 'i') && p !== 'b' && p !== 'c') Object.assign(m, { barDiameter: 36, rebarConfig: { ...tirant } });
+      members.push(m);
+    }
+  }
+  members.push({ id: 'T_ii', fromNodeId: 'N_i', toNodeId: "N_i'", type: 'tie', barDiameter: 36, rebarConfig: { ...tirant } });
+
+  return {
+    id: 'ecole_darwin_17_2',
+    title: 'Cas d’école : poutre-cloison sous charges réparties (Darwin et al., ex. 17.2)',
+    subtitle: 'Design of Concrete Structures, 15e éd., ex. 17.2 — éventail aux appuis et suspentes',
+    dimension: '2D',
+    description:
+      'Poutre de l’ex. 17.1 avec, en plus, 8,28 kips/ft répartis (poids propre compris), représentés par neuf '
+      + 'charges de 34,7 kips. Éventail de bielles vers chaque appui, suspentes bh et ci, membrure haute à 9,5 ft. '
+      + 'Matériaux de la source : f′c = 5000 psi, f_y = 60 ksi, γs = 1/φ = 1,333 ; tirant de 24 No. 11.',
+    concrete: {
+      name: 'Poutre-cloison 36 ft × 12 ft, b = 24 in',
+      thickness: po(24),
+      points2D: [
+        [po(-12), po(-15)],
+        [pi(36) + po(12), po(-15)],
+        [pi(36) + po(12), po(129)],
+        [po(-12), po(129)],
+      ],
+    },
+    concreteMat: { name: 'f′c = 5000 psi', fck: FC_DARWIN, gammaC: 1.5, alphaCc: 1.0, aggregateSize: 20 },
+    steelMat: { name: 'Grade 60, γs = 1/φ', fyk: FY_DARWIN, gammaS: 1 / PHI_ACI, Es: 200 },
+    nodes,
+    members,
+  };
+}
+
 export const CAS_ECOLE: ModelPreset[] = [
   {
     id: 'ecole_darwin_17_1',
@@ -94,6 +180,7 @@ export const CAS_ECOLE: ModelPreset[] = [
       },
     ],
   },
+  poutreCloisonDarwin172(),
   {
     id: 'ecole_darwin_17_3',
     title: 'Cas d’école : about entaillé (Darwin et al., ex. 17.3)',
