@@ -87,11 +87,30 @@ describe('checkEurocodeNode — §6.5.4', () => {
     expect(checkEurocodeNode(noeud, 'CTT', 0, 0, 0, [], C30, 0.3).designStressLimit).toBeCloseTo(13.2, 12);
   });
 
-  it('la force determinante est la plus grande : reaction ou bielle', () => {
-    // Reaction 50 kN, bielle a -70,71 kN : 70,71 kN sur 0,20 x 0,30 = 0,06 m2 -> 1,1785 MPa
+  // 6.5.4(4), figures 6.26 et 6.27 : chaque face du noeud porte son propre effort. La plaque d'un
+  // noeud d'appui recoit la reaction, pas la bielle (ecart releve sur Darwin et al., ex. 17.1).
+  it('noeud d appui : la plaque porte la reaction, pas la bielle', () => {
+    // Reaction 50 kN, bielle a -70,71 kN : 50 kN sur 0,20 x 0,30 = 0,06 m2 -> 0,8333 MPa
     const r = checkEurocodeNode(noeud, 'CCT', 0, 50, 0, [{ memberId: 'b', force: -70.71, dir: [1, 0, 0] }], C30, 0.3);
-    expect(r.bearingStress).toBeCloseTo(1.1785, 9);
+    expect(r.bearingStress).toBeCloseTo(50 / 60, 9);
     expect(r.actualBearingArea).toBeCloseTo(600, 9);
+    expect(r.requiredBearingArea).toBeCloseTo((50 / 14.96) * 10, 9);
+  });
+
+  it('noeud interieur sans charge : bielle la plus comprimee sur l aire conventionnelle', () => {
+    // 70,71 kN sur 0,20 x 0,30 = 0,06 m2 -> 1,1785 MPa
+    const r = checkEurocodeNode(noeud, 'CCT', 0, 0, 0, [{ memberId: 'b', force: -70.71, dir: [1, 0, 0] }], C30, 0.3);
+    expect(r.bearingStress).toBeCloseTo(1.1785, 9);
+  });
+
+  it('face d une bielle de largeur donnee : |F| / (w t) si elle depasse la plaque', () => {
+    // Bielle 70,71 kN sur 0,15 x 0,30 = 0,045 m2 -> 1,5713 MPa > 0,8333 MPa sur la plaque
+    const r = checkEurocodeNode(noeud, 'CCT', 0, 50, 0, [{ memberId: 'b', force: -70.71, dir: [1, 0, 0], aireFaceM2: 0.045 }], C30, 0.3);
+    expect(r.bearingStress).toBeCloseTo(70.71 / 45, 9);
+    expect(r.notes).toContain('face de la bielle b');
+    // Un tirant n a pas de face comprimee.
+    const t = checkEurocodeNode(noeud, 'CCT', 0, 50, 0, [{ memberId: 't', force: 300, dir: [1, 0, 0], aireFaceM2: 0.045 }], C30, 0.3);
+    expect(t.bearingStress).toBeCloseTo(50 / 60, 9);
   });
 
   it('pieu circulaire : ecrasement local §6.7 plafonne a 3 f_cd', () => {

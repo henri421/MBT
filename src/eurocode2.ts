@@ -167,7 +167,8 @@ export function checkEurocodeNode(
   rx: number,
   ry: number,
   rz: number,
-  incidentMemberForces: { memberId: string; force: number; dir: number[] }[],
+  /** aireFaceM2 : largeur donnee de la bielle x epaisseur (m2), pour verifier sa face au noeud. */
+  incidentMemberForces: { memberId: string; force: number; dir: number[]; aireFaceM2?: number }[],
   concreteMat: ConcreteMaterial,
   concreteThicknessM: number,
   nearestCircularSupportSpacingM?: number
@@ -187,13 +188,13 @@ export function checkEurocodeNode(
 
   const designStressLimit = kFactor * nuPrime * fcd; // MPa
 
-  // Calculate resultant force on this node from reaction or applied load
+  // Charge appliquee et reaction : elles s'exercent sur la face d'appui (plaque).
   const loadRx = (node.fx || 0) + rx;
   const loadRy = (node.fy || 0) + ry;
   const loadRz = (node.fz || 0) + rz;
   const resultantLoad = Math.sqrt(loadRx * loadRx + loadRy * loadRy + loadRz * loadRz);
 
-  // Or from max compressive member framing into the node
+  // Bielle la plus comprimee arrivant au noeud.
   let maxCompressiveForce = 0;
   incidentMemberForces.forEach(mf => {
     if (mf.force < 0 && Math.abs(mf.force) > maxCompressiveForce) {
@@ -201,7 +202,16 @@ export function checkEurocodeNode(
     }
   });
 
-  const governingForce = Math.max(resultantLoad, maxCompressiveForce);
+  // EN 1992-1-1 6.5.4(4) et figures 6.26 et 6.27 : la limite s'applique a CHAQUE face du noeud,
+  // chaque face portant son propre effort. Sur un noeud charge ou d'appui, la plaque recoit la
+  // charge ou la reaction, pas l'effort de la bielle (plus grand d'un facteur 1/sin theta) : la
+  // face d'appui se verifie avec la resultante charge + reaction. Les faces des bielles dont la
+  // largeur est donnee se verifient avec leur propre effort, |F| / (w t). Un noeud interieur sans
+  // charge garde l'aire conventionnelle de plaque sous la bielle la plus comprimee.
+  // Ecart releve sur le cas d'ecole Darwin et al., ex. 17.1 (docs/validation) : la pression
+  // publiee sous le poteau est la charge sur la plaque, non l'effort de la bielle sur la plaque.
+  const noeudCharge = resultantLoad > 1e-6;
+  const governingForce = noeudCharge ? resultantLoad : maxCompressiveForce;
 
   // Bearing plate / nodal zone area (rectangulaire ou circulaire pour pieux/colonnes)
   const isCircular = node.bearingShape === 'circular';
@@ -211,9 +221,22 @@ export function checkEurocodeNode(
     : (node.bearingWidth || 0.20) * (node.bearingDepth || concreteThicknessM);
   const actualAreaCm2 = actualAreaM2 * 10000;
 
-  // Bearing stress = F / Area
-  // F in kN, Area in m² => kPa / 1000 = MPa
-  const bearingStressMpa = actualAreaM2 > 0 ? (governingForce / (actualAreaM2 * 1000)) : 0;
+  // Contrainte sur la face d'appui = F / A (kN / m2 / 1000 = MPa)
+  const contraintePlaque = actualAreaM2 > 0 ? (governingForce / (actualAreaM2 * 1000)) : 0;
+  // Faces des bielles de largeur donnee : |F| / (w t)
+  let contrainteFaceBielle = 0;
+  let bielleDeterminante = '';
+  incidentMemberForces.forEach(mf => {
+    if (mf.force < 0 && mf.aireFaceM2 !== undefined && mf.aireFaceM2 > 0) {
+      const s = Math.abs(mf.force) / (mf.aireFaceM2 * 1000);
+      if (s > contrainteFaceBielle) {
+        contrainteFaceBielle = s;
+        bielleDeterminante = mf.memberId;
+      }
+    }
+  });
+  const faceBielleDeterminante = contrainteFaceBielle > contraintePlaque;
+  const bearingStressMpa = Math.max(contraintePlaque, contrainteFaceBielle);
 
   // Required bearing area = F / sigmaRdMax
   const requiredAreaM2 = designStressLimit > 0 ? (governingForce / (designStressLimit * 1000)) : 0;
@@ -235,7 +258,8 @@ export function checkEurocodeNode(
     const ac1M2 = (Math.PI * nearestCircularSupportSpacingM * nearestCircularSupportSpacingM) / 4.0;
     const enhancementRatio = Math.min(3.0, Math.sqrt(ac1M2 / ac0M2));
     localBearingLimit = fcd * enhancementRatio;
-    localBearingUtilization = localBearingLimit > 0 ? bearingStressMpa / localBearingLimit : 0;
+    // Ecrasement de contact : contrainte sur la plaque (le pieu), pas sur la face d'une bielle.
+    localBearingUtilization = localBearingLimit > 0 ? contraintePlaque / localBearingLimit : 0;
   }
 
   const shapeNote = isCircular
@@ -253,6 +277,7 @@ export function checkEurocodeNode(
     localBearingUtilization,
     status,
     notes: `Nœud ${nodeType} [${shapeNote}]: k=${kFactor.toFixed(2)}, σ_Rd,max = ${designStressLimit.toFixed(2)} MPa, σ_b = ${bearingStressMpa.toFixed(2)} MPa`
+      + (faceBielleDeterminante ? ` (face de la bielle ${bielleDeterminante})` : noeudCharge ? ' (face d’appui)' : '')
   };
 }
 

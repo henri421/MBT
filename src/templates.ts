@@ -1,4 +1,5 @@
 import type { ModelPreset } from './stm';
+import { CAS_ECOLE } from './casEcole';
 
 export const PRESETS: ModelPreset[] = [
   {
@@ -1248,5 +1249,7 @@ export const PRESETS: ModelPreset[] = [
         barDiameter: 20
       }
     ]
-  }
+  },
+  // Cas d'ecole publies, valides pas a pas (docs/validation).
+  ...CAS_ECOLE,
 ];

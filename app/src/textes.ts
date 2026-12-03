@@ -252,6 +252,9 @@ const EXACTES: Record<string, string> = {
   'Poutre-Cloison avec Trémie (EC2 §9.7)': 'Deep beam with an opening (EC2 9.7)',
   "Nœud d'Angle de Portique (EC2 Annexe J)": 'Frame corner joint (EC2 Annex J)',
   'Modèle 2D Libre': 'Free 2D model',
+  'Cas d’école : poutre-cloison à deux charges (Darwin et al., ex. 17.1)': 'Textbook case: deep beam with two loads (Darwin, Dolan, Nilson, Ex. 17.1)',
+  'Cas d’école : about entaillé (Darwin et al., ex. 17.3)': 'Textbook case: dapped beam end (Darwin, Dolan, Nilson, Ex. 17.3)',
+  'Cas d’école : poutre-cloison EC2 (Structville, 2022)': 'Textbook case: EC2 deep beam (Structville, 2022)',
   'Modèle importé': 'Imported model',
   // Solveur.
   'Le modèle doit comporter au moins 2 nœuds et 1 barre.': 'The model must have at least 2 nodes and 1 bar.',

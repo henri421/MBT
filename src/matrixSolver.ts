@@ -433,7 +433,7 @@ export function solveTruss(
   let maxUtil = 0;
 
   // Node connected forces accumulator for equilibrium check and node classification
-  const nodeForces = new Map<string, { fx: number; fy: number; fz: number; memberForces: { memberId: string; force: number; dir: number[] }[] }>();
+  const nodeForces = new Map<string, { fx: number; fy: number; fz: number; memberForces: { memberId: string; force: number; dir: number[]; aireFaceM2?: number }[] }>();
   nodes.forEach(n => {
     nodeForces.set(n.id, { fx: 0, fy: 0, fz: 0, memberForces: [] });
   });
@@ -504,13 +504,16 @@ export function solveTruss(
       notes: ecCheck.notes
     });
 
+    // Face de la bielle au noeud (EC2 6.5.4) : seulement si sa largeur est donnee.
+    const aireFaceM2 = m.effectiveWidth ? m.effectiveWidth * (m.thickness || concreteThickness) : undefined;
+
     // Record force on node 1 (pulls towards node 2 if tension force > 0)
     const nf1 = nodeForces.get(m.fromNodeId);
     if (nf1) {
       nf1.fx += force * geom.dir[0];
       nf1.fy += force * geom.dir[1];
       nf1.fz += force * geom.dir[2];
-      nf1.memberForces.push({ memberId: m.id, force, dir: [geom.dir[0], geom.dir[1], geom.dir[2]] });
+      nf1.memberForces.push({ memberId: m.id, force, dir: [geom.dir[0], geom.dir[1], geom.dir[2]], aireFaceM2 });
     }
 
     // Record force on node 2 (pulls towards node 1 if tension force > 0)
@@ -519,7 +522,7 @@ export function solveTruss(
       nf2.fx -= force * geom.dir[0];
       nf2.fy -= force * geom.dir[1];
       nf2.fz -= force * geom.dir[2];
-      nf2.memberForces.push({ memberId: m.id, force, dir: [-geom.dir[0], -geom.dir[1], -geom.dir[2]] });
+      nf2.memberForces.push({ memberId: m.id, force, dir: [-geom.dir[0], -geom.dir[1], -geom.dir[2]], aireFaceM2 });
     }
   });
 
